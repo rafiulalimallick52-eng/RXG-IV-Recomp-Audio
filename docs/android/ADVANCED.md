@@ -137,6 +137,32 @@ switched off without a rebuild. [`os/android/android_args/rewrite_off.txt`](../.
 turns off all of the renderer CPU optimizations from 0.5. If a new version misbehaves where an old
 one did not, append those lines to `args.txt`.
 
+## Audio diagnostics
+
+While audio plays, logcat (tag `LibertyRecomp`) gets one `audio: 10s ...` line every 10 seconds.
+It is logged at warning level when there was silence or a late callback, otherwise at info level.
+The fields are:
+
+- `callbacks`, `late`/`stalled`, `cb_ms_max`: callback count in the window, callbacks that started
+  more than 40 ms / 100 ms after the previous callback, and the longest callback.
+- `cb_gap_ms_max`: longest gap between callback starts. With normal (not low-latency) AAudio one
+  pull is about 20 ms, so a missed pull is about 40 ms.
+- `blocks`, `filled`, `silence`, `empty_queue`, `refill_wait`: blocks sent to SDL. `empty_queue`
+  is silence because the guest queue was empty; `refill_wait` is recovery silence from
+  `audio_adaptive_buffer`.
+- `q_min`, `q_max`, `q_now`: guest queue depth in blocks (one block is 5.33 ms).
+- `sdl_q_frames`, `queued_ms`: frames buffered inside SDL and the buffered time of the guest queue
+  plus the SDL stream. The AAudio device and HAL buffers are not included and cannot be measured
+  from here.
+- `prod_gap_ms_max`: longest gap between two frames from the guest mixer.
+- `req_bytes`, `put_bytes`: bytes SDL requested and audio bytes submitted.
+- `src`, `dst`, `resample`, `dev_frames`: stream and device format, whether SDL resamples or
+  converts, and the device frames per callback.
+- `adaptive`, `recovery_blocks`, `low_latency`, `window_ms`: current settings and window length.
+
+The startup `audio-priority` lines show whether the Audio Worker and XMA Decoder threads received
+`nice -16` (`result=0`).
+
 ## Live tuning: `live_cvars.txt`
 
 While the game runs, it checks `files/live_cvars.txt` once a second. Whenever the file changes,
