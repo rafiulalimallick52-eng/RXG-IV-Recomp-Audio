@@ -90,7 +90,10 @@ at 2.84 GHz, 3× A77, 4× A55), an Adreno 650, 8 GB of RAM and Android 13.
   `WaitMultiple` sleeps instead of busy-polling.
 - **Audio.** Crackling under CPU load came from the guest's thread priorities never reaching
   Android, and SCHED_FIFO is denied to apps. It is fixed by giving the "Audio Worker" and
-  "XMA Decoder" threads `nice -16`.
+  "XMA Decoder" threads `nice -16`. The voice endpoint now sets its SDL `GameChat` stream role
+  only for its own open, so a later reopen of the game stream after an AAudio error cannot
+  inherit voice-call routing. One compact `audio: 10s ...` line in logcat reports callback
+  timing, queue depth, silence blocks, stream format and resampling (see [ADVANCED.md](ADVANCED.md#audio-diagnostics)).
 - **Display timing.** The guest's vblank interrupt is driven by the display's real vsync
   (AChoreographer) instead of a free-running timer.
 - **Logs.** Native log output goes to logcat (tag `LibertyRecomp`). The diagnostics policy and its
