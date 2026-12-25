@@ -50,6 +50,7 @@ class SDLAudioDriver : public AudioDriver {
   AudioRebufferPolicy rebuffer_policy_;
   std::chrono::steady_clock::time_point starvation_window_start_=std::chrono::steady_clock::now();
   uint8_t sdl_device_channels_ = 0;
+  int device_sample_frames_ = 0;
 
   static constexpr uint32_t frame_frequency_ = 48000;
   static constexpr uint32_t frame_channels_ = 6;
@@ -61,8 +62,14 @@ class SDLAudioDriver : public AudioDriver {
   std::stack<float*> frames_unused_ = {};
   std::mutex frames_mutex_ = {};
   uint32_t silent_fills_=0,filled_blocks_=0,empty_fills_=0,refill_fills_=0;
+  uint32_t callback_count_=0,late_callbacks_=0,stalled_callbacks_=0;
   uint64_t max_submit_gap_us_=0;
+  uint64_t callback_duration_max_us_=0,callback_interval_max_us_=0;
+  uint64_t requested_bytes_=0,put_bytes_=0;
+  size_t occupancy_min_=0,occupancy_max_=0;
+  bool occupancy_sampled_=false;
   std::chrono::steady_clock::time_point last_submit_{};
+  std::chrono::steady_clock::time_point last_callback_{};
   std::chrono::steady_clock::time_point next_starvation_report_=std::chrono::steady_clock::now()+std::chrono::seconds(10);
 };
 
