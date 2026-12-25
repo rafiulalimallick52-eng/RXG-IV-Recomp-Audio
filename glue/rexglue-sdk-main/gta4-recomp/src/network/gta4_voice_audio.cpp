@@ -307,7 +307,6 @@ class SDLVoiceAudioDevice final : public rex::system::xam::IVoiceAudioDevice {
     }
 
     audio_subsystem_ready_ = true;
-    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_STREAM_ROLE, "GameChat");
     event_watch_installed_ = SDL_AddEventWatch(OnSDLEvent, this);
     if (!event_watch_installed_) {
       REXSYS_WARN("GTA IV voice audio event watch unavailable: {}", SDL_GetError());
@@ -458,9 +457,15 @@ class SDLVoiceAudioDevice final : public rex::system::xam::IVoiceAudioDevice {
     }
 
     const SDL_AudioSpec spec{SDL_AUDIO_S16, kVoiceChannelCount, kVoiceSampleRate};
-    SDL_AudioStream* candidate = SDL_OpenAudioDeviceStream(
-        recording ? SDL_AUDIO_DEVICE_DEFAULT_RECORDING : SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec,
-        recording ? &OnCaptureData : nullptr, recording ? this : nullptr);
+    SDL_AudioStream* candidate = nullptr;
+    {
+      // The role hint is read during the open call; restore it immediately so
+      // the game's main playback stream keeps its own usage on any later reopen.
+      detail::ScopedStreamRole role("GameChat");
+      candidate = SDL_OpenAudioDeviceStream(
+          recording ? SDL_AUDIO_DEVICE_DEFAULT_RECORDING : SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+          &spec, recording ? &OnCaptureData : nullptr, recording ? this : nullptr);
+    }
     if (!candidate) {
       SetEndpointError(recording, recording ? "capture open" : "playback open", SDL_GetError());
       return;
